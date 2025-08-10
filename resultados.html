@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Resultados de la Votación</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <img src="UMG.png" alt="UMG Logo" class="logo">
+            <h1 id="titulo-resultados">Resultados de la Votación</h1>
+        </header>
+        <main>
+            <div id="lista-resultados" class="lista-resultados">
+                </div>
+            <div class="grafica" style="margin-top: 30px;">
+                <h2>Gráfica de Votos</h2>
+                <canvas id="chartResultados"></canvas>
+            </div>
+        </main>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+        
+        const firebaseConfig = {
+            apiKey: "AIzaSyAuZKYBiZ0-dSbIjbMSoCMpiVL9pECxJyc",
+            authDomain: "sistema-de-votacion-67240.firebaseapp.com",
+            projectId: "sistema-de-votacion-67240",
+            storageBucket: "sistema-de-votacion-67240.firebasestorage.app",
+            messagingSenderId: "1014563631574",
+            appId: "1:1014563631574:web:79e13de4a5032b0555f477",
+            measurementId: "G-WB9H19GXLN"
+        };
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+
+        const urlParams = new URLSearchParams(window.location.search);
+        const encuestaId = urlParams.get('id');
+
+        const tituloResultadosH1 = document.getElementById('titulo-resultados');
+        const listaResultadosDiv = document.getElementById('lista-resultados');
+        const ctx = document.getElementById('chartResultados').getContext('2d');
+        let chart;
+
+        async function cargarResultados() {
+            if (!encuestaId) {
+                document.body.innerHTML = '<h1>No se especificó una encuesta.</h1>';
+                return;
+            }
+
+            const docRef = doc(db, "encuestas", encuestaId);
+            const docSnap = await getDoc(docRef);
+
+            if (!docSnap.exists()) {
+                document.body.innerHTML = '<h1>La encuesta no fue encontrada.</h1>';
+                return;
+            }
+
+            const encuesta = docSnap.data();
+            tituloResultadosH1.textContent = `Resultados: ${encuesta.titulo}`;
+
+            // Calcular total de votos
+            const totalVotos = encuesta.elementos.reduce((sum, el) => sum + (el.votos || 0), 0);
+
+            // Mostrar resultados
+            listaResultadosDiv.innerHTML = '<h2>Resumen de Votos</h2>';
+            encuesta.elementos
+                .sort((a, b) => (b.votos || 0) - (a.votos || 0)) // Ordenar de mayor a menor
+                .forEach(el => {
+                    const votos = el.votos || 0;
+                    const porcentaje = totalVotos > 0 ? ((votos / totalVotos) * 100).toFixed(2) : 0;
+                    
+                    const resultadoEl = document.createElement('div');
+                    resultadoEl.className = 'resultado-item';
+                    resultadoEl.innerHTML = `
+                        <span class="nombre">${el.nombre || el.pregunta}</span>
+                        <span class="detalle">${votos} votos (${porcentaje}%)</span>
+                    `;
+                    listaResultadosDiv.appendChild(resultadoEl);
+                });
+
+            // Crear gráfica
+            crearGrafica(encuesta.elementos);
+        }
+
+        function crearGrafica(elementos) {
+            if (chart) chart.destroy();
+            chart = new Chart(ctx, {
+                type: 'pie', // Gráfica de pastel es buena para porcentajes
+                data: {
+                    labels: elementos.map(el => el.nombre || el.pregunta),
+                    datasets: [{
+                        label: 'Votos',
+                        data: elementos.map(el => el.votos || 0),
+                        backgroundColor: [ // Colores de ejemplo
+                            '#d40000', '#ff3c3c', '#a00000', 
+                            '#ff6b6b', '#7c0000', '#ff8a8a',
+                            '#5b0000', '#ffabab'
+                        ],
+                        borderColor: '#1a1a1a',
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                            labels: {
+                                color: 'white',
+                                font: { size: 14 }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+        
+        cargarResultados();
+    </script>
+</body>
+</html>

@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Votación UMG</title>
+    <link rel="stylesheet" href="style.css" />
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+      /* Estilos adicionales para esta página */
+      .candidatas-container {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 20px;
+        padding: 20px 0;
+      }
+      .candidata-card {
+        background-color: rgba(0,0,0,0.5);
+        border: 2px solid #d40000;
+        text-align: center;
+        padding: 15px;
+        width: 200px;
+      }
+      .foto-candidata {
+        width: 150px;
+        height: 150px;
+        border-radius: 50%;
+        object-fit: cover;
+        border: 3px solid #ff3c3c;
+      }
+      .candidata-card h3 {
+        color: #ff6b6b;
+        margin: 10px 0 5px;
+      }
+      .candidata-card p {
+        color: #f7dcdc;
+        margin-bottom: 10px;
+      }
+      .votos-conteo {
+        font-weight: bold;
+        font-size: 1.1em;
+      }
+      .votar-btn {
+        width: 100%;
+        padding: 10px;
+        background-color: #d40000;
+        border: none;
+        color: white;
+        font-size: 1em;
+        font-weight: bold;
+        cursor: pointer;
+        transition: background-color 0.2s ease;
+      }
+      .votar-btn:hover:enabled {
+        background-color: #ff3c3c;
+      }
+      .votar-btn:disabled {
+        background-color: #5a0101;
+        cursor: not-allowed;
+      }
+      #btnReset {
+        display: block;
+        margin: 20px auto;
+        background-color: #555;
+      }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <header>
+            <img src="UMG.png" alt="UMG Logo" class="logo" />
+            <h1 id="titulo-votacion">Cargando Votación...</h1>
+        </header>
+
+        <main>
+            <div id="candidatas-votacion" class="candidatas-container">
+                </div>
+            
+            <div class="grafica">
+                <h2>Resultados en Tiempo Real</h2>
+                <canvas id="chartResultados"></canvas>
+            </div>
+            
+            <button id="btnReset" class="menu-button" style="background-color: #444;">Resetear Votos</button>
+        </main>
+    </div>
+
+    <script type="module" src="votacion.js"></script>
+</body>
+</html>

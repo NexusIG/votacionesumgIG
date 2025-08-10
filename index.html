@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Panel de Administración de Encuestas</title>
+
+    <link rel="stylesheet" href="style.css">
+
+    <script src="https://cdn.jsdelivr.net/npm/qrcode-generator/qrcode.js"></script>
+
+    <script type="module">
+        // El script de Firebase no cambia
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getFirestore, collection, doc, setDoc, getDocs, deleteDoc, updateDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyAuZKYBiZ0-dSbIjbMSoCMpiVL9pECxJyc",
+            authDomain: "sistema-de-votacion-67240.firebaseapp.com",
+            projectId: "sistema-de-votacion-67240",
+            storageBucket: "sistema-de-votacion-67240.firebasestorage.app",
+            messagingSenderId: "1014563631574",
+            appId: "1:1014563631574:web:79e13de4a5032b0555f477",
+            measurementId: "G-WB9H19GXLN"
+        };
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        window.db = db;
+        window.firestoreFuncs = { collection, doc, setDoc, getDocs, deleteDoc, updateDoc };
+    </script>
+</head>
+<body>
+
+    <div class="container">
+        <header>
+            <img src="UMG.png" alt="UMG Logo" class="logo" />
+            <h1>Panel de Administración</h1>
+        </header>
+
+        <main>
+            <div class="menu">
+                <button id="btn-abrir-modal-umg">Crear Elección UMG</button>
+                <button id="btn-abrir-modal-preguntas">Crear Examen</button>
+            </div>
+
+            <div class="versiculo">
+                “La suma de tus palabras es la verdad; tus justas leyes permanecen para siempre.”
+                <small>Salmos 119:160 | NVI</small>
+            </div>
+
+            <div class="historial">
+                <h2>Historial de Encuestas</h2>
+                <ul id="lista-encuestas"></ul>
+            </div>
+        </main>
+    </div>
+
+    <div id="modal-crear-encuesta" class="modal">
+        <div class="modal-content">
+            <span class="modal-close">&times;</span>
+            <h2 id="modal-crear-titulo">Crear Nueva Encuesta</h2>
+            <form id="form-crear-encuesta">
+                <label for="titulo-encuesta">Título de la Encuesta</label>
+                <input type="text" id="titulo-encuesta" placeholder="Ej: Señorita UMG 2026" required />
+                <div id="tiempo-opcional-container" style="display:none;">
+                    <label for="tiempo-examen">Tiempo límite (minutos, opcional)</label>
+                    <input type="number" id="tiempo-examen" min="1" max="180" placeholder="Ej: 30" />
+                </div>
+                <button type="submit" class="modal-btn">Crear y Añadir Elementos</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="modal-editar-encuesta" class="modal">
+        <div class="modal-content">
+            <span class="modal-close">&times;</span>
+            <h2 id="modal-editar-titulo">Editando...</h2>
+            <div id="form-agregar-umg" style="display:none;">
+                <label for="nombre-participante">Nombre Completo</label>
+                <input type="text" id="nombre-participante" placeholder="Nombre de la participante" />
+                <label for="facultad-participante">Facultad</label>
+                <input type="text" id="facultad-participante" placeholder="Facultad a la que representa" />
+                <label for="foto-participante">Foto (URL)</label>
+                <input type="text" id="foto-participante" placeholder="URL de la foto" />
+                <button id="btn-agregar-participante" class="modal-btn" type="button" style="margin-bottom: 20px;">Agregar Participante</button>
+            </div>
+            <div id="form-agregar-preguntas" style="display:none;">
+                <label for="texto-pregunta">Pregunta</label>
+                <input type="text" id="texto-pregunta" placeholder="Escribe la pregunta" />
+                <label for="respuesta-pregunta">Respuesta Correcta</label>
+                <input type="text" id="respuesta-pregunta" placeholder="Escribe la respuesta correcta" />
+                <button id="btn-agregar-pregunta" class="modal-btn" type="button" style="margin-bottom: 20px;">Agregar Pregunta</button>
+            </div>
+            <h3>Elementos Agregados</h3>
+            <ul id="ul-elementos"></ul>
+            <button id="btn-guardar-cambios" class="modal-btn">Guardar Cambios y Cerrar</button>
+        </div>
+    </div>
+
+    <div id="modal-qr" class="modal">
+        <div class="modal-content">
+            <span class="modal-close">&times;</span>
+            <h2>Link para Votar</h2>
+            <div id="qr-code-container"></div>
+            <div id="voting-link-container">
+                <p>O usa este enlace:</p>
+                <a id="voting-link" href="#" target="_blank"></a>
+            </div>
+        </div>
+    </div>
+
+    <div class="social">
+        <a href="https://www.facebook.com/capellaniaumg" target="_blank" title="Capellanía UMG"><img src="capellani.png" alt="Capellanía UMG" /></a>
+        <a href="https://www.facebook.com/u.marianogalvez" target="_blank" title="Facebook UMG"><img src="https://img.icons8.com/ios-filled/50/ffffff/facebook.png" alt="Facebook" /></a>
+        <a href="https://www.youtube.com/@umarianogalvez" target="_blank" title="YouTube UMG"><img src="https://img.icons8.com/ios-filled/50/ffffff/youtube-play.png" alt="YouTube" /></a>
+        <a href="https://www.instagram.com/marianogalvez" target="_blank" title="Instagram UMG"><img src="https://img.icons8.com/ios-filled/50/ffffff/instagram-new.png" alt="Instagram" /></a>
+        <a href="https://www.tiktok.com/@u.marianogalvez" target="_blank" title="TikTok UMG"><img src="https://img.icons8.com/ios-filled/50/ffffff/tiktok.png" alt="TikTok" /></a>
+        <a href="https://es.linkedin.com/school/universidad-mariano-g-lvez-de-guatemala" target="_blank" title="LinkedIn UMG"><img src="https://img.icons8.com/ios-filled/50/ffffff/linkedin.png" alt="LinkedIn" /></a>
+        <a href="https://ssg.umg.edu.gt" target="_blank" title="Sismos UMG"><img src="sismos.png" alt="Sismos" /></a>
+        <a href="https://radio.umg.edu.gt" target="_blank" title="Radio UMG"><img src="https://img.icons8.com/ios-filled/50/ffffff/headphones.png" alt="Radio" /></a>
+    </div>
+
+    <a href="https://www.messenger.com/t/121263677917610" target="_blank" class="btn-messenger" title="Messenger UMG">
+        <img src="messenger.png" alt="Messenger">
+    </a>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const { collection, doc, setDoc, getDocs, deleteDoc, updateDoc } = window.firestoreFuncs;
+            
+            let tipoEncuestaActual = "";
+            let encuestaActiva = null;
+
+            const btnAbrirModalUMG = document.getElementById('btn-abrir-modal-umg');
+            const btnAbrirModalPreguntas = document.getElementById('btn-abrir-modal-preguntas');
+            const modalCrear = document.getElementById('modal-crear-encuesta');
+            const modalEditar = document.getElementById('modal-editar-encuesta');
+            const modalQr = document.getElementById('modal-qr');
+            const listaEncuestasUI = document.getElementById('lista-encuestas');
+            const formCrear = document.getElementById('form-crear-encuesta');
+            const tituloEncuestaInput = document.getElementById('titulo-encuesta');
+            const tiempoContainer = document.getElementById('tiempo-opcional-container');
+            const tiempoExamenInput = document.getElementById('tiempo-examen');
+            const modalEditarTitulo = document.getElementById('modal-editar-titulo');
+            const formAgregarUMG = document.getElementById('form-agregar-umg');
+            const formAgregarPreguntas = document.getElementById('form-agregar-preguntas');
+            const ulElementos = document.getElementById('ul-elementos');
+            const btnAgregarParticipante = document.getElementById('btn-agregar-participante');
+            const btnAgregarPregunta = document.getElementById('btn-agregar-pregunta');
+            const btnGuardarCambios = document.getElementById('btn-guardar-cambios');
+
+            const abrirModal = (modal) => modal.classList.add('active');
+            const cerrarModal = (modal) => modal.classList.remove('active');
+
+            document.querySelectorAll('.modal-close').forEach(btn => {
+                btn.onclick = () => {
+                    cerrarModal(modalCrear);
+                    cerrarModal(modalEditar);
+                    cerrarModal(modalQr);
+                }
+            });
+
+            btnAbrirModalUMG.onclick = () => {
+                tipoEncuestaActual = 'umg';
+                document.getElementById('modal-crear-titulo').textContent = "Crear Elección Señorita UMG";
+                tiempoContainer.style.display = 'none';
+                formCrear.reset();
+                abrirModal(modalCrear);
+            };
+            btnAbrirModalPreguntas.onclick = () => {
+                tipoEncuestaActual = 'preguntas';
+                document.getElementById('modal-crear-titulo').textContent = "Crear Nuevo Examen";
+                tiempoContainer.style.display = 'block';
+                formCrear.reset();
+                abrirModal(modalCrear);
+            };
+
+            const generarId = () => 'encuesta_' + Date.now();
+
+            const actualizarHistorialUI = async () => {
+                const querySnapshot = await getDocs(collection(db, "encuestas"));
+                const encuestas = [];
+                querySnapshot.forEach(doc => encuestas.push(doc.data()));
+                
+                listaEncuestasUI.innerHTML = '';
+                encuestas.sort((a, b) => (a.id < b.id) ? 1 : -1).forEach(enc => {
+                    const li = document.createElement('li');
+                    li.innerHTML = `
+                        <span>${enc.titulo} (${enc.tipo.toUpperCase()})${enc.bloqueada ? ' [CERRADA]' : ''}</span>
+                        <div>
+                            <button class="btn-historial" data-id="${enc.id}" data-action="resultados">Resultados</button>
+                            <button class="btn-historial" data-id="${enc.id}" data-action="votar">Link/QR</button>
+                            <button class="btn-historial" data-id="${enc.id}" data-action="editar">Editar</button>
+                            <button class="btn-historial" data-id="${enc.id}" data-action="resetear">Resetear</button>
+                            <button class="btn-historial" data-id="${enc.id}" data-action="bloquear">${enc.bloqueada ? 'Abrir' : 'Cerrar'}</button>
+                            <button class="btn-historial" data-id="${enc.id}" data-action="borrar">Borrar</button>
+                        </div>
+                    `;
+                    listaEncuestasUI.appendChild(li);
+                });
+            };
+
+            const mostrarQrParaVotacion = (encuesta) => {
+                const page = encuesta.tipo === 'umg' ? 'votacion.html' : 'preguntas.html';
+                const url = `${window.location.origin}/${page}?id=${encuesta.id}`;
+                const votingLink = document.getElementById('voting-link');
+                votingLink.href = url;
+                votingLink.textContent = url;
+                const qrContainer = document.getElementById('qr-code-container');
+                qrContainer.innerHTML = '';
+                const qr = qrcode(0, 'L');
+                qr.addData(url);
+                qr.make();
+                qrContainer.innerHTML = qr.createImgTag(5, 10);
+                abrirModal(modalQr);
+            };
+
+            listaEncuestasUI.addEventListener('click', async (e) => {
+                if (e.target.classList.contains('btn-historial')) {
+                    const id = e.target.dataset.id;
+                    const action = e.target.dataset.action;
+                    const docRef = doc(db, 'encuestas', id);
+                    const query = await getDocs(collection(db, "encuestas"));
+                    const encuestas = [];
+                    query.forEach(doc => encuestas.push(doc.data()));
+                    const encuesta = encuestas.find(enc => enc.id === id);
+                    if (!encuesta) return;
+
+                    switch(action) {
+                        // ACCIÓN AGREGADA PARA EL BOTÓN 'Resultados'
+                        case 'resultados':
+                            window.open(`resultados.html?id=${id}`, '_blank');
+                            break;
+                        case 'votar':
+                            mostrarQrParaVotacion(encuesta);
+                            break;
+                        case 'editar':
+                            cargarEncuestaParaEdicion(encuesta);
+                            break;
+                        case 'resetear':
+                            if (confirm(`¿Seguro que quieres resetear los votos de "${encuesta.titulo}"?`)) {
+                                const elementosReseteados = encuesta.elementos.map(el => ({ ...el, votos: 0 }));
+                                await updateDoc(docRef, { elementos: elementosReseteados });
+                                localStorage.removeItem(`votoEmitido_${id}`);
+                                localStorage.removeItem(`examenCompletado_${id}`);
+                                alert('Votos reseteados.');
+                            }
+                            break;
+                        case 'bloquear':
+                            await updateDoc(docRef, { bloqueada: !encuesta.bloqueada });
+                            actualizarHistorialUI();
+                            break;
+                        case 'borrar':
+                            if (confirm(`¿BORRAR PERMANENTEMENTE la encuesta "${encuesta.titulo}"?`)) {
+                                await deleteDoc(docRef);
+                                actualizarHistorialUI();
+                            }
+                            break;
+                    }
+                }
+            });
+
+            formCrear.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const nuevaEncuesta = {
+                    id: generarId(),
+                    tipo: tipoEncuestaActual,
+                    titulo: tituloEncuestaInput.value.trim(),
+                    elementos: [],
+                    bloqueada: false,
+                    tiempoLimiteMinutos: tipoEncuestaActual === 'preguntas' ? (parseInt(tiempoExamenInput.value) || null) : null
+                };
+                await setDoc(doc(db, "encuestas", nuevaEncuesta.id), nuevaEncuesta);
+                cerrarModal(modalCrear);
+                cargarEncuestaParaEdicion(nuevaEncuesta);
+                actualizarHistorialUI();
+            });
+
+            const cargarEncuestaParaEdicion = (encuesta) => {
+                encuestaActiva = JSON.parse(JSON.stringify(encuesta));
+                modalEditarTitulo.textContent = `Editando: ${encuestaActiva.titulo}`;
+                if (encuestaActiva.tipo === 'umg') {
+                    formAgregarUMG.style.display = 'block';
+                    formAgregarPreguntas.style.display = 'none';
+                } else {
+                    formAgregarUMG.style.display = 'none';
+                    formAgregarPreguntas.style.display = 'block';
+                }
+                renderizarElementos();
+                abrirModal(modalEditar);
+            };
+
+            const renderizarElementos = () => {
+                ulElementos.innerHTML = '';
+                if (!encuestaActiva || !encuestaActiva.elementos) return;
+                encuestaActiva.elementos.forEach((el, index) => {
+                    const li = document.createElement('li');
+                    let texto = (encuestaActiva.tipo === 'umg')
+                        ? `${el.nombre} (${el.facultad})`
+                        : `${el.pregunta} -> R: ${el.respuesta}`;
+                    li.innerHTML = `<span>${texto}</span><button class="btn-borrar-item" data-index="${index}">&times;</button>`;
+                    ulElementos.appendChild(li);
+                });
+            };
+
+            ulElementos.addEventListener('click', (e) => {
+                if (e.target.classList.contains('btn-borrar-item')) {
+                    const index = parseInt(e.target.dataset.index, 10);
+                    encuestaActiva.elementos.splice(index, 1);
+                    renderizarElementos();
+                }
+            });
+
+            btnAgregarParticipante.onclick = () => {
+                const nombre = document.getElementById('nombre-participante').value.trim();
+                const facultad = document.getElementById('facultad-participante').value.trim();
+                const foto = document.getElementById('foto-participante').value.trim();
+                if (nombre && facultad) {
+                    encuestaActiva.elementos.push({ nombre, facultad, foto, votos: 0 });
+                    renderizarElementos();
+                    document.getElementById('nombre-participante').value = '';
+                    document.getElementById('facultad-participante').value = '';
+                    document.getElementById('foto-participante').value = '';
+                }
+            };
+
+            btnAgregarPregunta.onclick = () => {
+                const pregunta = document.getElementById('texto-pregunta').value.trim();
+                const respuesta = document.getElementById('respuesta-pregunta').value.trim();
+                if (pregunta && respuesta) {
+                    encuestaActiva.elementos.push({ pregunta, respuesta });
+                    renderizarElementos();
+                    document.getElementById('texto-pregunta').value = '';
+                    document.getElementById('respuesta-pregunta').value = '';
+                }
+            };
+            
+            btnGuardarCambios.onclick = async () => {
+                if (!encuestaActiva) return;
+                const docRef = doc(db, 'encuestas', encuestaActiva.id);
+                await setDoc(docRef, encuestaActiva, { merge: true });
+                cerrarModal(modalEditar);
+                actualizarHistorialUI();
+            };
+
+            actualizarHistorialUI();
+        });
+    </script>
+</body>
+</html>
